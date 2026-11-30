@@ -18,6 +18,14 @@ export async function register() {
     return;
   }
 
+  if (process.env.NODE_ENV === "development") {
+    const { ensureDevTestUser, isDevTestUserEnabled } =
+      await import("@/lib/dev-test-user");
+    if (isDevTestUserEnabled()) {
+      await ensureDevTestUser();
+    }
+  }
+
   const { runDueDigests } = await import("@/lib/webhook-digests");
   let running = false;
 

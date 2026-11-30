@@ -8,8 +8,8 @@ import {
   type NodeSavedStateStore,
 } from "@atproto/oauth-client-node";
 import type { Prisma } from "@prisma/client";
-import { randomBytes } from "node:crypto";
 
+import { createAuthSession } from "@/lib/auth-session";
 import {
   createTimeoutFetch,
   getAtprotoPublicBaseUrl,
@@ -30,7 +30,6 @@ export {
 } from "@/lib/atproto-auth-utils";
 
 const ATPROTO_PROVIDER = "atproto";
-const DEFAULT_SESSION_MAX_AGE_SECONDS = 30 * 24 * 60 * 60;
 const OAUTH_AUTHORIZATION_TIMEOUT_MS = 15_000;
 
 type AtprotoOAuthStateValue = NodeSavedState & Prisma.JsonObject;
@@ -196,19 +195,6 @@ export function getAtprotoRedirectUrl(path: string) {
   return new URL(getSafeAtprotoCallbackUrl(path), getAtprotoPublicBaseUrl());
 }
 
-function createSessionToken() {
-  return randomBytes(32).toString("hex");
-}
-
-export function getNextAuthSessionCookieName() {
-  const url = process.env.NEXTAUTH_URL ?? process.env.ATPROTO_PUBLIC_URL ?? "";
-  const secure =
-    url.startsWith("https://") || process.env.NODE_ENV === "production";
-  return secure
-    ? "__Secure-next-auth.session-token"
-    : "next-auth.session-token";
-}
-
 export async function completeAtprotoSignIn(params: URLSearchParams) {
   const { session, state } = await getAtprotoOAuthClient().callback(params, {
     redirect_uri: getAtprotoAuthConfig().redirectUri as never,
@@ -271,20 +257,8 @@ export async function completeAtprotoSignIn(params: URLSearchParams) {
   });
   await sessionStore.del(did);
 
-  const expires = new Date(Date.now() + DEFAULT_SESSION_MAX_AGE_SECONDS * 1000);
-  const sessionToken = createSessionToken();
-
-  await db.session.create({
-    data: {
-      sessionToken,
-      userId: user.id,
-      expires,
-    },
-  });
-
   return {
     callbackUrl,
-    sessionToken,
-    expires,
+    ...(await createAuthSession(user.id)),
   };
 }

@@ -7,7 +7,7 @@ This document covers day-to-day local development for Chime.
 - Bun
 - Podman + Podman Compose, or Docker with Compose
 - PostgreSQL and Garage containers via `compose.yaml`
-- ATProto OAuth/client metadata for creator sign-in during local development
+- ATProto OAuth/client metadata or a configured OAuth provider for external sign-in
 
 ## Local setup
 
@@ -42,6 +42,13 @@ This starts Postgres on `127.0.0.1:5432` and Garage with its S3 API on `127.0.0.
 ```bash
 bun run dev
 ```
+
+For local testing without external credentials, run `bun run dev:test-user`
+after applying the database migrations. This starts the development server on
+`127.0.0.1` and creates a test account in the development database. Open
+`http://127.0.0.1:3000` and select **Sign in as test user**. Restarts reuse the
+same account and its forms. Configured OAuth providers and ATProto are available
+on the same page.
 
 ### Stop the database
 

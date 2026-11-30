@@ -17,6 +17,7 @@ meta:
 auth:
   title: Sign in to Chime
   continueWithAtproto: Continue with ATProto
+  signInAsTestUser: Sign in as test user
   atprotoIdentifierLabel: ATProto handle
   atprotoIdentifierPlaceholder: alice.bsky.social
   atprotoHelp: Custom domains and DIDs work too.

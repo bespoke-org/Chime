@@ -15,6 +15,7 @@
   },
   "scripts": {
     "dev": "next dev",
+    "dev:test-user": "CHIME_DEV_TEST_USER=1 next dev --hostname 127.0.0.1",
     "build": "node scripts/validate-translations.mjs && next build",
     "start": "next start",
     "test": "bun test --isolate",

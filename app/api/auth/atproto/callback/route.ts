@@ -3,8 +3,8 @@ import { NextRequest, NextResponse } from "next/server";
 import {
   completeAtprotoSignIn,
   getAtprotoRedirectUrl,
-  getNextAuthSessionCookieName,
 } from "@/lib/atproto-auth";
+import { setAuthSessionCookie } from "@/lib/auth-session";
 import { SignInNotAllowedError } from "@/lib/sign-in-allowlist";
 
 export const runtime = "nodejs";
@@ -22,13 +22,7 @@ export async function GET(request: NextRequest) {
       getAtprotoRedirectUrl(result.callbackUrl),
     );
 
-    response.cookies.set(getNextAuthSessionCookieName(), result.sessionToken, {
-      httpOnly: true,
-      sameSite: "lax",
-      secure: getNextAuthSessionCookieName().startsWith("__Secure-"),
-      path: "/",
-      expires: result.expires,
-    });
+    setAuthSessionCookie(response, result.sessionToken, result.expires);
 
     return response;
   } catch (error) {
