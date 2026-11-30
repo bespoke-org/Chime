@@ -29,11 +29,7 @@ function createBlock(
 function renderWorkspace({
   selectedBlockId,
   onAddBlockAfter,
-}: {
-  selectedBlockId: string | null;
-  onAddBlockAfter: (blockId: string, blockType: BlockType) => void;
-}) {
-  const blocks = [
+  blocks = [
     createBlock({
       id: "block-1",
       type: "SHORT_TEXT",
@@ -46,12 +42,23 @@ function renderWorkspace({
       position: 1,
       title: "Second question",
     }),
-  ];
-
+  ],
+}: {
+  selectedBlockId: string | null;
+  onAddBlockAfter: (blockId: string, blockType: BlockType) => void;
+  blocks?: BuilderBlock[];
+}) {
   return render(
     <I18nProvider
       locale="en"
-      messages={{ builder: { addBlockAfter: "Add block after this one" } }}
+      messages={{
+        builder: {
+          addBlockAfter: "Add block after this one",
+          branchOperatorLabels: { singleChoice: { equals: "Is" } },
+          graphCanvasAria: "Branching graph canvas",
+          graphDefaultRoute: "Default",
+        },
+      }}
     >
       <BranchingGraphWorkspace
         formId="form-1"
@@ -77,6 +84,52 @@ function renderWorkspace({
 }
 
 describe("BranchingGraphWorkspace", () => {
+  test("renders one edge with separate label rows for rules with the same target", () => {
+    const restoreDom = installTestDom();
+
+    try {
+      const view = renderWorkspace({
+        selectedBlockId: null,
+        onAddBlockAfter: () => {},
+        blocks: [
+          createBlock({
+            id: "block-1",
+            type: "SINGLE_CHOICE",
+            position: 0,
+            config: {
+              ...getDefaultBlockConfig("SINGLE_CHOICE"),
+              options: ["A", "B", "C"],
+              branchRules: [
+                { operator: "equals", value: "A", targetBlockId: "block-2" },
+                { operator: "equals", value: "B", targetBlockId: "block-2" },
+              ],
+              defaultNextBlockId: "block-2",
+            },
+          }),
+          createBlock({
+            id: "block-2",
+            type: "SHORT_TEXT",
+            position: 1,
+          }),
+        ],
+      });
+
+      const canvas = view.getByLabelText("Branching graph canvas");
+      const labels = view.getByText("Is: A").parentElement!;
+
+      expect(canvas.querySelectorAll("path").length).toBe(1);
+      expect(labels.classList.contains("grid")).toBe(true);
+      expect(Array.from(labels.children, (row) => row.textContent)).toEqual([
+        "Is: A",
+        "Is: B",
+        "Default",
+      ]);
+    } finally {
+      cleanup();
+      restoreDom();
+    }
+  });
+
   test("shows a localized add button only for the selected node", () => {
     const restoreDom = installTestDom();
     const view = renderWorkspace({
