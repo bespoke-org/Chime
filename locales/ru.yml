@@ -17,6 +17,7 @@ meta:
 auth:
   title: Войти в Chime
   continueWithAtproto: Продолжить через ATProto
+  signInAsTestUser: Войти как тестовый пользователь
   atprotoIdentifierLabel: Хэндл ATProto
   atprotoIdentifierPlaceholder: alice.bsky.social
   atprotoHelp: Пользовательские домены и DID тоже поддерживаются.

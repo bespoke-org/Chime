@@ -13,6 +13,7 @@ import { redirect } from "next/navigation";
 import { cache } from "react";
 
 import { db } from "@/lib/db";
+import { DEV_TEST_USER_ID, isDevTestUserEnabled } from "@/lib/dev-test-user";
 import { normalizeLocale } from "@/lib/i18n";
 import {
   getExternalProfile,
@@ -87,6 +88,15 @@ function createAdapter(): Adapter {
   return {
     ...adapter,
     linkAccount: filteringLinkAccount,
+    async getSessionAndUser(sessionToken) {
+      const result = await adapter.getSessionAndUser?.(sessionToken);
+
+      if (result?.user.id === DEV_TEST_USER_ID && !isDevTestUserEnabled()) {
+        return null;
+      }
+
+      return result ?? null;
+    },
   };
 }
 
