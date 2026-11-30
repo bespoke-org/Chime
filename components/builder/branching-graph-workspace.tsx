@@ -30,12 +30,13 @@ import { useI18n } from "@/components/i18n-provider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { blockTypeTranslationKeys, type BranchOperator } from "@/lib/blocks";
-import { type BranchValidationIssue } from "@/lib/branching";
 import {
-  buildBranchingGraph,
-  type BranchingGraphEdge,
-} from "@/lib/branching-graph";
+  blockTypeTranslationKeys,
+  type BranchOperator,
+  type BranchRule,
+} from "@/lib/blocks";
+import { type BranchValidationIssue } from "@/lib/branching";
+import { buildBranchingGraph } from "@/lib/branching-graph";
 import type {
   BranchRuleDraft,
   ChoiceOptionDraft,
@@ -115,31 +116,19 @@ function getBranchOperatorLabel(
   return t(`builder.branchOperators.${operator}`);
 }
 
-function getGraphEdgeLabel(
+function getGraphRuleLabel(
   t: (key: string, values?: Record<string, string | number>) => string,
   block: BuilderBlock,
-  edge: BranchingGraphEdge,
+  rule: BranchRule,
 ) {
-  if (edge.kind === "linear") {
-    return null;
+  const operatorLabel = getBranchOperatorLabel(t, block.type, rule.operator);
+
+  if (block.type === "AGREEMENT" && rule.value) {
+    return `${operatorLabel}: ${t(`builder.branchAgreementValues.${rule.value}`)}`;
   }
 
-  if (edge.kind === "default") {
-    return t("builder.graphDefaultRoute");
-  }
-
-  const operatorLabel = getBranchOperatorLabel(
-    t,
-    block.type,
-    edge.operator ?? "equals",
-  );
-
-  if (block.type === "AGREEMENT" && edge.value) {
-    return `${operatorLabel}: ${t(`builder.branchAgreementValues.${edge.value}`)}`;
-  }
-
-  if (edge.value) {
-    return `${operatorLabel}: ${edge.value}`;
+  if (rule.value) {
+    return `${operatorLabel}: ${rule.value}`;
   }
 
   return operatorLabel;
@@ -1467,9 +1456,14 @@ export function BranchingGraphWorkspace({
                   return null;
                 }
 
-                const edgeLabel = getGraphEdgeLabel(t, sourceBlock, edge);
+                const edgeLabels = edge.rules.map((rule) =>
+                  getGraphRuleLabel(t, sourceBlock, rule),
+                );
+                if (edge.kind === "default") {
+                  edgeLabels.push(t("builder.graphDefaultRoute"));
+                }
 
-                if (!edgeLabel) {
+                if (!edgeLabels.length) {
                   return null;
                 }
 
@@ -1497,6 +1491,7 @@ export function BranchingGraphWorkspace({
                     key={`${edge.id}-label`}
                     className={cn(
                       "pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 rounded-md border px-3 py-1 text-xs font-medium shadow-[var(--shadow-elevated)]",
+                      edgeLabels.length > 1 && "z-[1] grid gap-1 text-center",
                       isActiveFromBlock
                         ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--ink)]"
                         : "border-[color:var(--line)] bg-[var(--bg-strong)] text-[var(--muted)]",
@@ -1506,7 +1501,9 @@ export function BranchingGraphWorkspace({
                       top: `${labelPosition.y}px`,
                     }}
                   >
-                    {edgeLabel}
+                    {edgeLabels.map((label, index) => (
+                      <span key={index}>{label}</span>
+                    ))}
                   </div>
                 );
               })}

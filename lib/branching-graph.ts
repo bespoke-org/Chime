@@ -2,7 +2,7 @@ import {
   getBranchRules,
   getDefaultNextBlockId,
   getEndForm,
-  type BranchOperator,
+  type BranchRule,
   type SerializedBlock,
 } from "@/lib/blocks";
 import { getBlockDisplayLabel, getPossibleNextBlockIds } from "@/lib/branching";
@@ -33,9 +33,7 @@ export type BranchingGraphEdge = {
   sourceBlockId: string;
   targetBlockId: string;
   kind: BranchingGraphEdgeKind;
-  ruleIndex?: number;
-  operator?: BranchOperator;
-  value?: string | null;
+  rules: BranchRule[];
 };
 
 export type BranchingGraphData = {
@@ -83,22 +81,37 @@ export function buildBranchingGraph(
       return;
     }
 
-    getBranchRules(block.config).forEach((rule, ruleIndex) => {
+    const outgoingByTarget = new Map<string, BranchingGraphEdge>();
+
+    function getOrCreateEdge(
+      targetBlockId: string,
+      kind: BranchingGraphEdgeKind,
+    ) {
+      const existingEdge = outgoingByTarget.get(targetBlockId);
+
+      if (existingEdge) {
+        return existingEdge;
+      }
+
+      const edge: BranchingGraphEdge = {
+        id: JSON.stringify([block.id, targetBlockId]),
+        sourceBlockId: block.id,
+        targetBlockId,
+        kind,
+        rules: [],
+      };
+      outgoingByTarget.set(targetBlockId, edge);
+      return edge;
+    }
+
+    getBranchRules(block.config).forEach((rule) => {
       const targetBlock = blockById.get(rule.targetBlockId);
 
       if (!targetBlock || targetBlock.position <= block.position) {
         return;
       }
 
-      edges.push({
-        id: `${block.id}:rule:${ruleIndex}:${rule.targetBlockId}`,
-        sourceBlockId: block.id,
-        targetBlockId: rule.targetBlockId,
-        kind: "rule",
-        ruleIndex,
-        operator: rule.operator,
-        value: rule.value,
-      });
+      getOrCreateEdge(rule.targetBlockId, "rule").rules.push(rule);
     });
 
     if (
@@ -106,12 +119,7 @@ export function buildBranchingGraph(
       possibleNextBlockIds.has(defaultNextBlockId) &&
       blockById.has(defaultNextBlockId)
     ) {
-      edges.push({
-        id: `${block.id}:default:${defaultNextBlockId}`,
-        sourceBlockId: block.id,
-        targetBlockId: defaultNextBlockId,
-        kind: "default",
-      });
+      getOrCreateEdge(defaultNextBlockId, "default").kind = "default";
     }
 
     if (
@@ -120,13 +128,10 @@ export function buildBranchingGraph(
       possibleNextBlockIds.has(linearNextBlockId) &&
       blockById.has(linearNextBlockId)
     ) {
-      edges.push({
-        id: `${block.id}:linear:${linearNextBlockId}`,
-        sourceBlockId: block.id,
-        targetBlockId: linearNextBlockId,
-        kind: "linear",
-      });
+      getOrCreateEdge(linearNextBlockId, "linear");
     }
+
+    edges.push(...outgoingByTarget.values());
   });
 
   const edgesBySource = new Map<string, BranchingGraphEdge[]>();
