@@ -1,6 +1,12 @@
 import { describe, expect, test } from "bun:test";
 import * as React from "react";
-import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  waitFor,
+  within,
+} from "@testing-library/react";
 
 import { I18nProvider } from "@/components/i18n-provider";
 import {
@@ -1361,6 +1367,48 @@ describe("FormBuilder", () => {
       expect(view.getByText("builder.blocks") !== null).toBe(true);
     });
     expect(window.location.pathname).toBe("/forms/form-1/edit");
+
+    await cleanupAndRestore(restoreDom);
+  });
+
+  test("marks required graph nodes and updates the marker when the checkbox changes", async () => {
+    const restoreDom = installTestDom();
+    const optionalBlock = createBlock({
+      id: "block-1",
+      type: "SHORT_TEXT",
+      position: 0,
+      title: "Optional question",
+    });
+    const requiredBlock = createBlock({
+      id: "block-2",
+      type: "SHORT_TEXT",
+      position: 1,
+      title: "Required question",
+      required: true,
+    });
+
+    const view = renderBuilder(
+      createForm([optionalBlock, requiredBlock]),
+      "graph",
+    );
+    const optionalNode = view.getByRole("button", {
+      name: "blocks.types.SHORT_TEXT Optional question",
+    });
+    const requiredNode = view.getByRole("button", {
+      name: "blocks.types.SHORT_TEXT Required question builder.requiredToggle",
+    });
+
+    expect(within(optionalNode).queryAllByText("*").length).toBe(0);
+    expect(within(requiredNode).queryAllByText("*").length).toBe(1);
+
+    fireEvent.click(optionalNode);
+    const checkbox = await view.findByRole("checkbox", {
+      name: "builder.requiredToggle",
+    });
+    fireEvent.click(checkbox);
+    expect(within(optionalNode).queryAllByText("*").length).toBe(1);
+    fireEvent.click(checkbox);
+    expect(within(optionalNode).queryAllByText("*").length).toBe(0);
 
     await cleanupAndRestore(restoreDom);
   });

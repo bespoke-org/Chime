@@ -30,7 +30,11 @@ import { useI18n } from "@/components/i18n-provider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { blockTypeTranslationKeys, type BranchOperator } from "@/lib/blocks";
+import {
+  blockTypeTranslationKeys,
+  isQuestionBlock,
+  type BranchOperator,
+} from "@/lib/blocks";
 import { type BranchValidationIssue } from "@/lib/branching";
 import {
   buildBranchingGraph,
@@ -1524,6 +1528,10 @@ export function BranchingGraphWorkspace({
               ) : null}
 
               {positionedNodes.map((node) => {
+                const block =
+                  blockDraft?.id === node.blockId ? blockDraft : node.block;
+                const isRequired =
+                  isQuestionBlock(block.type) && block.required;
                 const isSelected = selectedNodeIdSet.has(node.blockId);
                 const isAddMenuOpen = addMenuNodeId === node.blockId;
                 const showAddButton =
@@ -1570,12 +1578,27 @@ export function BranchingGraphWorkspace({
                       onClick={() => handleGraphNodeClick(node.blockId)}
                     >
                       <div className="w-full self-start">
-                        <Badge>
-                          {t(blockTypeTranslationKeys[node.block.type])}
-                        </Badge>
+                        <div className="flex items-start justify-between gap-2">
+                          <Badge>
+                            {t(blockTypeTranslationKeys[node.block.type])}
+                          </Badge>
+                          {isRequired ? (
+                            <span
+                              aria-hidden="true"
+                              className="shrink-0 text-lg font-semibold leading-none text-[var(--danger)]"
+                            >
+                              *
+                            </span>
+                          ) : null}
+                        </div>
                         <h3 className="mt-4 line-clamp-2 text-base font-semibold text-[var(--ink)]">
                           {node.label}
                         </h3>
+                        {isRequired ? (
+                          <div className="sr-only">
+                            {t("builder.requiredToggle")}
+                          </div>
+                        ) : null}
                       </div>
                     </button>
                     {showAddButton ? (
